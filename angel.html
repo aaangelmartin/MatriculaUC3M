@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Planificador de matrícula 26/27 · UC3M Ingeniería Informática</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Alata&family=Jost:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<style>
+:root{
+ --azul:#171796;--azul2:#3a3ad6;--azul-soft:#ececfb;--tinta:#22243a;--muted:#6b7280;
+ --bg:#f6f7fb;--panel:#ffffff;--line:#e5e7f0;--soft:#f2f3fb;--calline:#eef0f7;--calbg:#ffffff;
+ --facil:#1f9d6b;--facil-bg:#e6f6ef;--media:#c98a00;--media-bg:#fbf3e0;--dificil:#d23f3f;--dificil-bg:#fbe8e8;
+ --rad:14px;--sh:0 1px 3px rgba(23,23,150,.06),0 6px 18px rgba(23,23,150,.05);--evtext:#12203a;
+}
+html[data-theme="dark"]{
+ --azul:#8f9bff;--azul2:#aab4ff;--azul-soft:#23264a;--tinta:#e8eaf6;--muted:#9aa2c4;
+ --bg:#0e1020;--panel:#161930;--line:#2a2e4d;--soft:#1c2038;--calline:#242849;--calbg:#12152a;
+ --facil:#54d29a;--facil-bg:#12352a;--media:#e6b23c;--media-bg:#352a12;--dificil:#ff6b6b;--dificil-bg:#3a1e1e;
+ --sh:0 1px 3px rgba(0,0,0,.4);--evtext:#0c1226;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tinta);font-family:'Jost',system-ui,sans-serif;line-height:1.45;transition:background .2s,color .2s}
+.topborder{height:7px;background:var(--azul)}
+.wrap{max-width:1380px;margin:0 auto;padding:16px}
+.brand{display:flex;align-items:center;gap:12px;margin:4px 0 12px}
+.brand .uc3m{font-family:'Alata',sans-serif;font-size:1.5rem;color:var(--azul);letter-spacing:.5px}
+.brand .bar{width:2px;height:30px;background:var(--azul);opacity:.4}
+.brand h1{font-family:'Alata',sans-serif;font-size:1.05rem;font-weight:400;margin:0;color:var(--tinta)}
+.brand h1 b{color:var(--azul)}
+.brand .themebtn{margin-left:auto;background:var(--panel);border:1px solid var(--line);color:var(--tinta);border-radius:999px;padding:8px 12px;cursor:pointer;font:inherit;font-size:.85rem}
+.topbar{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:12px 14px;margin-bottom:14px;position:sticky;top:0;z-index:30;box-shadow:0 6px 20px rgba(23,23,150,.10)}
+.stickypad{position:sticky;top:0;height:10px;background:var(--bg);z-index:29;margin:0 -4px}
+.toprow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.toprow+.toprow{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.lbl{font-size:.7rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:600}
+.semtabs{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.semtabs button{background:var(--panel);border:none;color:var(--tinta);padding:9px 16px;cursor:pointer;font:inherit;font-size:.88rem;font-weight:600}
+.semtabs button.on{background:var(--azul);color:#fff}
+html[data-theme=dark] .semtabs button.on{color:#0c1020}
+select.ctrl{background:var(--panel);border:1px solid var(--line);color:var(--tinta);border-radius:10px;padding:8px 10px;font:inherit;font-size:.85rem;cursor:pointer}
+.chip{display:inline-flex;align-items:center;height:34px;padding:0 14px;border-radius:999px;font-weight:600;font-size:.82rem;line-height:1;border:1px solid var(--line);background:var(--panel);color:var(--muted);cursor:pointer;user-select:none}
+.chip.on.f{background:var(--facil-bg);border-color:var(--facil);color:var(--facil)}
+.chip.on.m{background:var(--media-bg);border-color:var(--media);color:var(--media)}
+.chip.on.d{background:var(--dificil-bg);border-color:var(--dificil);color:var(--dificil)}
+.chip.on.mod{background:var(--azul-soft);border-color:var(--azul);color:var(--azul)}
+.chip.off{opacity:.45;text-decoration:line-through}
+.credits{display:flex;align-items:center;gap:10px;background:var(--azul);color:#fff;border-radius:12px;padding:8px 14px}
+html[data-theme=dark] .credits{color:#0c1020}
+.credits .num{font-family:'Alata',sans-serif;font-size:1.5rem;line-height:1}
+.credits .sub{font-size:.68rem;opacity:.9;line-height:1.1}
+.btn{border:none;border-radius:10px;padding:9px 13px;cursor:pointer;font:inherit;font-weight:600;font-size:.82rem;display:inline-flex;gap:6px;align-items:center}
+.btn.ghost{background:var(--panel);border:1px solid var(--line);color:var(--azul)}
+.btn:hover{filter:brightness(1.05)}
+.modechip{border-radius:999px;padding:7px 12px;font-weight:600;font-size:.8rem;border:1px solid var(--line);background:var(--soft);color:var(--muted)}
+.modechip.made{background:var(--azul-soft);color:var(--azul)}
+.layout{display:grid;grid-template-columns:390px 1fr;gap:16px;align-items:stretch}
+@media(max-width:1000px){.layout{grid-template-columns:1fr}}
+.col{display:flex;flex-direction:column;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--rad);padding:15px 16px;margin-bottom:14px;box-shadow:var(--sh)}
+.card.grow{flex:1;display:flex;flex-direction:column;min-height:0;margin-bottom:0}
+.card h2{font-family:'Alata',sans-serif;font-size:.95rem;font-weight:400;color:var(--azul);margin:0 0 10px;letter-spacing:.3px}
+.plans{display:flex;flex-direction:column;gap:7px}
+.plan{text-align:left;background:var(--panel);border:1px solid var(--line);color:var(--tinta);border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;font-size:.85rem;font-weight:600}
+.plan:hover{border-color:var(--azul)}.plan.star{background:var(--azul-soft)}
+.plan.active{outline:2px solid var(--azul);outline-offset:1px}
+.hint{color:var(--muted);font-size:.76rem;margin:8px 0 0}
+.coursehdr{font-family:'Alata',sans-serif;font-size:.95rem;color:var(--azul);margin:14px 0 4px;padding-bottom:3px;border-bottom:2px solid var(--azul);flex:0 0 auto}
+.coursehdr:first-child{margin-top:0}
+.subhdr{font-size:.7rem;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-weight:700;margin:9px 0 5px;flex:0 0 auto}
+.subhdr.strong{color:var(--tinta);font-size:.78rem;border-left:3px solid var(--azul);padding-left:7px}
+.cat{display:flex;flex-direction:column;gap:8px;overflow-y:auto;flex:1;min-height:120px;padding-right:6px}
+.cs{flex:0 0 auto;position:relative;display:flex;background:var(--panel);border:1px solid var(--line);border-radius:12px;overflow:hidden;cursor:pointer;transition:border-color .15s,box-shadow .15s}
+.cs:hover{border-color:var(--azul);box-shadow:var(--sh)}
+.cs.sel{border-color:var(--azul);background:var(--azul-soft);box-shadow:0 0 0 1px var(--azul)}
+.cs .bar{width:6px;background:var(--sc,#8ea2ff);flex:0 0 auto}
+.cs .body{padding:9px 11px;flex:1;min-width:0}
+.cs .r1{display:flex;align-items:flex-start;gap:8px}
+.cs .name{font-weight:600;font-size:.9rem;flex:1;line-height:1.2}
+.cs .badges{display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end}
+.badge{font-size:.64rem;padding:2px 7px;border-radius:999px;white-space:nowrap;font-weight:600;border:1px solid transparent}
+.b-facil{background:var(--facil-bg);color:var(--facil);border-color:var(--facil)}
+.b-media{background:var(--media-bg);color:var(--media);border-color:var(--media)}
+.b-dificil{background:var(--dificil-bg);color:var(--dificil);border-color:var(--dificil)}
+.b-pend{background:var(--azul-soft);color:var(--azul);border-color:var(--azul)}
+.mod{font-size:.64rem;padding:2px 7px;border-radius:999px;font-weight:600;border:1px solid var(--azul);background:var(--azul-soft);color:var(--azul)}
+.cs .meta{font-size:.72rem;color:var(--muted);margin-top:3px;display:flex;align-items:center;gap:8px}
+.cs .ctrls{display:none;gap:8px;align-items:center;margin-top:9px}
+.cs.sel .ctrls{display:flex}
+.cs .grpsel{flex:1 1 auto;min-width:0;background:var(--soft);border:1px solid var(--line);color:var(--tinta);border-radius:8px;padding:7px 8px;font:inherit;font-size:.77rem}
+.swatch{flex:0 0 auto;width:32px;height:32px;border-radius:8px;border:2px solid var(--line);padding:0;cursor:pointer;background:none;-webkit-appearance:none;appearance:none}
+.swatch::-webkit-color-swatch-wrapper{padding:0}
+.swatch::-webkit-color-swatch{border:none;border-radius:6px}
+.swatch::-moz-color-swatch{border:none;border-radius:6px}
+.grpsel:disabled{opacity:.45;cursor:not-allowed}
+.verify{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:.66rem;color:var(--muted);cursor:pointer}
+.verify:hover{border-color:var(--azul);color:var(--azul)}
+.calwrap{display:grid;grid-template-columns:52px repeat(5,1fr);border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--calbg)}
+.calhead{background:var(--soft);text-align:center;padding:8px 0;font-size:.78rem;font-weight:700;color:var(--azul);border-bottom:1px solid var(--line)}
+.axis{position:relative;background:var(--soft);border-right:1px solid var(--line)}
+.axis .h{position:absolute;right:5px;font-size:.64rem;color:var(--muted);transform:translateY(-6px)}
+.daycol{position:relative;border-right:1px solid var(--line);background:repeating-linear-gradient(var(--calbg) 0 47px,var(--calline) 47px 48px)}
+.daycol:last-child{border-right:none}
+.ev{position:absolute;border-radius:8px;padding:4px 6px;font-size:.66rem;line-height:1.1;overflow:hidden;color:var(--evtext);font-weight:600;border:1px solid rgba(0,0,0,.08);box-shadow:0 1px 2px rgba(0,0,0,.08);cursor:help}
+.ev small{display:block;font-weight:500;opacity:.8;font-size:.58rem}
+.ev.clash-full,.ev.clash-part{z-index:5}
+.ev.clash-full{outline:2px solid #c0392b}.ev.clash-part{outline:2px solid #e08a1e}
+.ev.clash-full::before,.ev.clash-part::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none}
+.ev.clash-full::before{background:repeating-linear-gradient(45deg,rgba(200,40,40,.55) 0 6px,transparent 6px 12px)}
+.ev.clash-part::before{background:repeating-linear-gradient(45deg,rgba(240,140,20,.6) 0 6px,transparent 6px 12px)}
+.ev.punt{background-image:repeating-linear-gradient(45deg,rgba(0,0,0,.09) 0 5px,transparent 5px 10px)}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:10px;margin-bottom:10px}
+.metric{background:var(--soft);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.metric .v{font-family:'Alata',sans-serif;font-size:1.35rem;color:var(--azul)}.metric .l{color:var(--muted);font-size:.72rem}
+.note{font-size:.85rem;background:var(--soft);border:1px solid var(--line);padding:10px 13px;border-radius:10px;margin-top:9px;color:var(--tinta)}
+.note.warn{background:var(--media-bg);border-color:color-mix(in srgb,var(--media) 40%,var(--line))}
+.note.bad{background:var(--dificil-bg);border-color:color-mix(in srgb,var(--dificil) 40%,var(--line))}
+.note.ok{background:var(--facil-bg);border-color:color-mix(in srgb,var(--facil) 40%,var(--line))}
+.work{font-size:.9rem;padding:11px 13px;border-radius:10px;font-weight:600;margin-bottom:8px}
+.work.pm{background:var(--facil-bg);color:var(--facil)}.work.am{background:var(--azul-soft);color:var(--azul)}.work.mix{background:var(--media-bg);color:var(--media)}
+.legend{font-size:.72rem;color:var(--muted);margin-top:8px;line-height:1.6}
+.src{font-size:.76rem;color:var(--muted);margin-top:12px;padding-top:10px;border-top:1px solid var(--line);text-align:center;line-height:1.6}
+/* guía */
+.guide{margin-top:16px}
+.guide h2{font-family:'Alata',sans-serif;color:var(--azul);font-size:1.3rem;font-weight:400;margin:0 0 4px}
+.guide .gsub{color:var(--muted);font-size:.9rem;margin:0 0 16px}
+.gcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px}
+.gcard{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--sh)}
+.gcard h3{font-family:'Alata',sans-serif;color:var(--tinta);font-size:1.02rem;font-weight:400;margin:0 0 8px;display:flex;gap:8px;align-items:center}
+.gcard h3 .n{background:var(--azul);color:#fff;width:24px;height:24px;border-radius:7px;display:inline-flex;align-items:center;justify-content:center;font-size:.85rem}
+html[data-theme=dark] .gcard h3 .n{color:#0c1020}
+.gcard p,.gcard li{font-size:.86rem;color:var(--tinta)}
+.gcard ul{margin:6px 0;padding-left:18px}.gcard li{margin-bottom:5px}
+.gcard .tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:.72rem;color:var(--muted);margin:1px 2px}
+.foot{text-align:center;color:var(--muted);font-size:.78rem;margin:20px 0 4px;line-height:1.7}
+.foot a,.src a{color:var(--azul);text-decoration:underline}
+.credit{text-align:center;color:var(--muted);font-size:.85rem;margin:2px 0 28px}
+.credit a{color:var(--azul);font-weight:600;text-decoration:none}.credit a:hover{text-decoration:underline}
+.gtabs{display:flex;gap:6px;flex-wrap:wrap}
+.gtabs button{background:var(--panel);border:1px solid var(--line);color:var(--tinta);padding:7px 12px;border-radius:10px;cursor:pointer;font:inherit;font-size:.84rem;font-weight:600}
+.gtabs button.on{background:var(--azul);color:#fff;border-color:var(--azul)}
+html[data-theme=dark] .gtabs button.on{color:#0c1020}
+.cat{scrollbar-width:none;max-height:calc(100vh - 210px)}.cat::-webkit-scrollbar{display:none}
+.modal{position:fixed;inset:0;background:rgba(10,12,25,.55);display:none;align-items:center;justify-content:center;z-index:100;padding:20px}
+.modal.open{display:flex}
+.modalcard{background:var(--panel);border:1px solid var(--line);border-radius:16px;max-width:460px;width:100%;padding:20px 22px;box-shadow:0 20px 60px rgba(0,0,0,.35);max-height:85vh;overflow:auto}
+.modalcard h3{font-family:'Alata',sans-serif;color:var(--azul);margin:0 0 6px;font-size:1.2rem}
+.modalcard .x{float:right;cursor:pointer;color:var(--muted);font-size:1.4rem;line-height:1;background:none;border:none}
+.mrow{font-size:.86rem;margin:6px 0}.mrow b{color:var(--muted);font-weight:600}
+.mses{background:var(--soft);border:1px solid var(--line);border-radius:8px;padding:7px 10px;margin:5px 0;font-size:.84rem}
+.mclash{background:var(--dificil-bg);border:1px solid color-mix(in srgb,var(--dificil) 45%,var(--line));padding:9px 11px;border-radius:10px;margin-top:8px;font-size:.84rem}
+.mrow .badge,.mrow .mod{font-size:.72rem;margin-right:4px}
+.gbig{background:var(--panel);border:1px solid var(--line);border-radius:14px;box-shadow:var(--sh);padding:4px 18px}
+.gbig details{border-bottom:1px solid var(--line);padding:13px 0}.gbig details:last-child{border-bottom:none}
+.gbig summary{font-family:'Alata',sans-serif;font-size:1rem;color:var(--tinta);cursor:pointer;list-style:none;display:flex;gap:10px;align-items:center}
+.gbig summary::-webkit-details-marker{display:none}
+.gbig summary .n{background:var(--azul);color:#fff;width:26px;height:26px;border-radius:8px;display:inline-flex;align-items:center;justify-content:center;font-size:.9rem;flex:0 0 auto}
+html[data-theme=dark] .gbig summary .n{color:#0c1020}
+.gbig summary .chev{margin-left:auto;color:var(--muted);transition:transform .2s}
+.gbig details[open] summary .chev{transform:rotate(90deg)}
+.gbig .gc{padding:6px 0 2px 36px;font-size:.9rem}.gbig .gc ul{margin:4px 0;padding-left:18px}.gbig .gc li{margin-bottom:6px}
+.gbig .gc .tag{display:inline-block;background:var(--soft);border:1px solid var(--line);border-radius:6px;padding:1px 7px;font-size:.72rem;color:var(--muted);margin:1px 2px}
+#pdfHolder .pdfpage{width:1050px;background:#fff;color:#22243a;padding:18px;font-family:'Jost',Arial,sans-serif;--calbg:#fff;--calline:#eef0f7;--soft:#f2f3fb;--azul:#171796;--line:#e5e7f0;--muted:#6b7280;--tinta:#22243a;--evtext:#12203a;--dificil:#d23f3f}
+#pdfHolder .pdftitle{font-family:'Alata',Arial;color:#171796;font-size:22px;margin-bottom:2px}
+#pdfHolder .pdfsub{color:#6b7280;font-size:12px;margin-bottom:12px}
+#pdfHolder .calhead{font-size:15px;padding:8px 0}
+#pdfHolder .axis .h{font-size:12px}
+#pdfHolder .ev{font-size:11px;padding:4px 7px;border-radius:7px;line-height:1.15}
+#pdfHolder .ev small{font-size:9px;opacity:.85;line-height:1.12}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="topborder"></div>
+<div class="wrap">
+ <div class="brand"><span class="uc3m">uc3m</span><span class="bar"></span>
+   <h1>Planificador de matrícula · <b>Ingeniería Informática 26/27</b></h1>
+   <button class="themebtn" id="themeBtn" onclick="toggleTheme()">🌙 Oscuro</button></div>
+ <div class="topbar">
+   <div class="toprow">
+     <div class="semtabs" id="semTabs"><button data-sem="C1" class="on">1er cuatrimestre</button><button data-sem="C2">2º cuatrimestre</button></div>
+     <div style="flex:1"></div>
+     <span class="modechip" id="modechip">Plan: —</span>
+     <div class="credits"><span class="num" id="cNum">0</span><span class="sub" id="cSub">ECTS<br>0 asign.</span></div>
+   </div>
+   <div class="toprow">
+     <span class="lbl">Grupo (te lo asignan por nota · aquí lo simulas)</span>
+     <div class="gtabs" id="ggTabs"></div>
+   </div>
+   <div class="toprow">
+     <span class="lbl">Dificultad</span>
+     <span class="chip on f" data-f="facil">Fácil</span><span class="chip on m" data-f="media">Media</span><span class="chip on d" data-f="dificil">Difícil</span>
+     <span class="lbl" style="margin-left:10px">Modalidad</span>
+     <span class="chip on mod" data-m="Presencial">Presencial</span><span class="chip on mod" data-m="Virtual">Virtual</span><span class="chip on mod" data-m="Híbrida">Híbrida</span>
+     <div style="flex:1"></div>
+     <button class="btn ghost" onclick="exportICS()">📅 .ics</button>
+     <button class="btn ghost" onclick="exportPDF()">🖨️ Horario PDF</button>
+     <button class="btn ghost" onclick="clearAll()">Limpiar</button>
+   </div>
+ </div>
+ <div class="layout">
+   <div class="col">
+     <div class="card" id="plansCard"><h2>Planes recomendados</h2><div class="plans" id="plans"></div>
+       <p class="hint">Cárgalos con un clic. Al cambiar algo pasas a plan personalizado.</p></div>
+     <div class="card grow"><h2 id="catTitle">Asignaturas</h2><div class="cat" id="catalog"></div></div>
+   </div>
+   <div class="col">
+     <div class="card"><div class="metrics" id="metrics"></div><div id="workBox"></div><div id="alerts"></div></div>
+     <div class="card grow"><h2 id="calTitle">Horario semanal</h2><div class="calwrap" id="cal"></div>
+       <div class="legend">Cada bloque: <b>grupo · hora · semanas · aula</b>. Rayado = clase puntual. Rojo = choque real (mismas semanas). Cambia el <b>color</b> con 🎨 y verifica en la web oficial con 🔎.</div>
+       <div class="src" id="srcNote"></div></div>
+   </div>
+ </div>
+ <div class="guide">
+   <h2>Cómo funciona la matrícula · guía completa</h2>
+   <p class="gsub">Para cualquier estudiante de Ingeniería Informática (UC3M Leganés). Todo verificado con fuentes oficiales, curso 2026/27.</p>
+   <div class="gbig">
+     <details open><summary><span class="n">1</span> Cuándo y cómo se matricula <span class="chev">▸</span></summary><div class="gc"><ul>
+       <li>La <b>cita de matrícula</b> (día y hora para entrar) se asigna <b>según tu nota media</b> del expediente. Cuanto antes te toque, más plazas de grupos y optativas quedan. Se publica a finales de junio y se consulta en la <b>Secretaría Virtual</b>.</li>
+       <li>Va por <b>fases</b>: primero quienes aprobaron todo en ordinaria, después el resto. En 26/27 el <b>plazo cerró el 23 de julio</b>. (Confirma las fechas cada año en la web.)</li>
+       <li>Es <b>automatrícula online</b> (tú mismo). Pago <b>único</b> o <b>fraccionado en 4 plazos</b> (jul/sep/ene/mar); el fraccionado exige <b>domiciliación bancaria</b>.</li>
+       <li>¿Te equivocaste? Puedes <b>anular</b> asignaturas (sin devolución) dentro de los <b>2 meses</b> desde el inicio del cuatrimestre.</li></ul></div></details>
+     <details><summary><span class="n">2</span> Cuántos créditos (dedicación) <span class="chev">▸</span></summary><div class="gc"><ul>
+       <li><b>Tiempo parcial = 30 ECTS o menos</b> por curso (ideal si trabajas). <b>Tiempo completo</b> = curso completo, 60 ECTS.</li>
+       <li>En 1er curso a tiempo parcial se matriculan <b>exactamente 30 ECTS</b>; en matrículas posteriores, <b>mínimo 18 ECTS</b>.</li>
+       <li>Puedes matricular a la vez asignaturas de <b>dos cursos consecutivos</b> (p. ej. pendientes de 1º + 2º).</li>
+       <li><b>Convocatorias (Ingeniería): 6 por asignatura</b> (2 por año matriculado). En las de <b>1er curso no puedes "guardar" convocatoria</b> (no hay dispensa libre).</li>
+       <li><b>Permanencia 1er año:</b> hay que aprobar al menos <b>2 asignaturas</b> (1 si vas a tiempo parcial). En Ingeniería tienes <b>3 años</b> para aprobar 1º entero.</li></ul></div></details>
+     <details><summary><span class="n">3</span> Cómo funcionan los grupos <span class="chev">▸</span></summary><div class="gc"><ul><li><b>No eliges grupo por asignatura.</b> La UC3M te <b>asigna un único grupo</b> según tu <b>expediente</b>: tu <b>nota media</b> marca la cita/prioridad y las plazas disponibles. Ese grupo vale para todas las obligatorias del curso.</li>
+<li><b>Ya no hay "grupo grande" + reducido ni magistrales</b>: es <b>un solo grupo</b> por asignatura.</li>
+<li>Puedes pasar al <b>grupo en inglés 🇬🇧</b> (itinerario bilingüe): todo en inglés salvo humanidades. Los grupos <b>87/88/89 = inglés</b>.</li>
+<li>Según el grupo que te toque, en los horarios se ve <b>81/82 ≈ mañana</b> y <b>83/84 ≈ tarde</b>.</li>
+<li>💼 <b>¿Trabajas? Puedes pedir CAMBIO DE GRUPO por motivos laborales</b>: formulario oficial (plazo aprox. 1 jul – 11 sep) con contrato + certificado de horario + vida laboral + tu horario. <b>No está garantizado</b> (depende de plazas). Lo gestiona la <b>Oficina de Estudiantes de la EPS</b> (tel. 916249433).</li>
+<li><b>Pendientes de otro curso</b>: pueden quedar en un grupo distinto si hay choque de horario; confírmalo en la Oficina de Estudiantes.</li>
+<li>Aquí puedes <b>simular</b> cualquier grupo para ver el horario y decidir cuál te conviene.</li></ul></div></details>
+     <details><summary><span class="n">4</span> Orden, prerrequisitos e inglés <span class="chev">▸</span></summary><div class="gc"><ul>
+       <li><b>No hay "asignaturas llave"</b> en este grado: puedes matricular 2º sin haber aprobado todo 1º. (Aun así, revisa cada asignatura al matricular por si acaso.)</li>
+       <li>Conviene matricular <b>primero las pendientes</b> (por plazas y para no arrastrarlas). Al matricular el <b>TFG</b> sí es obligatorio incluir <b>todo lo que te quede</b>.</li>
+       <li>Antes de titularte hay que acreditar un <b>B2 de inglés</b>. Si cursas ≥50% de créditos en inglés, obtienes <b>mención bilingüe</b>.</li>
+       <li>Usa el planificador para que no haya <b>choques reales</b> (se marcan en rojo solo si coinciden en las mismas semanas).</li></ul></div></details>
+     <details><summary><span class="n">5</span> Optativas y Humanidades <span class="chev">▸</span></summary><div class="gc"><ul>
+       <li>El grado exige <b>6 ECTS de Humanidades</b> (2 cursos de 3 ECTS), <b>3 ECTS de Habilidades Profesionales</b> y <b>9 ECTS de optativas</b> (bolsa, en 3º–4º). Título de 240 ECTS + TFG de 12.</li>
+       <li>Las Humanidades tienen <b>3 modalidades</b> que cambian por asignatura: <span class="tag">Presencial</span> <span class="tag">Online/Virtual</span> <span class="tag">Semipresencial/Híbrida</span>. Las virtuales evitan desplazamientos.</li>
+       <li>Suelen ser a las <b>14:00</b> y de 3 ECTS. <b>No todas son fáciles</b>: mira la etiqueta de dificultad/carga.</li></ul></div></details>
+     <details><summary><span class="n">6</span> Becas MEC <span class="chev">▸</span></summary><div class="gc"><ul>
+       <li><b>Créditos para tener beca:</b> <b>60</b> (completa → todas las cuantías) o <b>≥30</b> (parcial → básicamente beca de matrícula). El tramo <b>48–59</b> cobra parte de renta y residencia.</li>
+       <li><b>Rendimiento:</b> en Ingeniería debes aprobar <b>65%</b> de lo matriculado para tener/renovar la beca al año siguiente.</li>
+       <li><b>Cuantías 26/27</b> (RD 179/2026): matrícula gratis · renta <b>1.700 €</b> · residencia <b>2.700 €</b> · variable (mín. 60 €) · básica 300 € · excelencia 50–125 €.</li>
+       <li><b>Plazo de solicitud:</b> suele abrir en <b>primavera</b> (en 26/27 fue del 7 abr al 18 may). Pídela aunque no tengas aún las notas.</li></ul></div></details>
+     <details><summary><span class="n">7</span> El plan nuevo 2025 (qué cambia) <span class="chev">▸</span></summary><div class="gc"><ul>
+       <li>El grado se ha <b>modificado</b> (plan 2022 → plan 2025). Puedes seguir en el <b>plan 2022 hasta 2030/31</b>; desde 2031/32 te adaptas al nuevo.</li>
+       <li><b>Desaparecen</b> del plan 2022 dos asignaturas: <b>"Principios físicos de la ingeniería informática"</b> y <b>"Cálculo diferencial aplicado"</b> (se reconocen como créditos optativos). <b>Nuevas:</b> "Técnicas de Programación" y "Diseño de Algoritmos".</li>
+       <li>Cambian de nombre/ubicación: "Estadística" → <b>Probabilidad y Estadística</b> (a 1º); "Estructura de datos y algoritmos" → <b>Estructura de Datos</b> (a 2º); "Técnicas de expresión" → <b>Estrategias de Expresión</b>.</li>
+       <li><b>Cálculo</b> y <b>Matemática Discreta</b>: no cambian → al adaptarte <b>arrastras las convocatorias</b>. <b>Física</b>: mismo nombre y 6 ECTS pero <b>cambia el temario</b> (entra circuitos CC/CA, inducción de Faraday y MOSFET; sale cinemática) → aquí las convocatorias <b>podrían no arrastrarse</b>; <b>confírmalo en Secretaría</b>.</li>
+       <li>Las <b>pendientes de 1º</b> las cursas y te examinas ya <b>por el plan nuevo</b> (el 1º del plan antiguo ya no tiene clases).</li>
+       <li>Verifica tu caso concreto en la <b>Oficina de Estudiantes de la EPS</b> y con el botón 🔎 de cada asignatura.</li></ul></div></details>
+   </div>
+   <p class="foot">Fuentes oficiales: <a href="https://aplicaciones.uc3m.es/consultaHorarios/porPlan.htm?ano=2026&centro=2&plan=570&idioma=es" target="_blank" rel="noopener">Consulta de horarios UC3M</a> &nbsp;·&nbsp; plan 570 &nbsp;·&nbsp; curso 2026/27 &nbsp;·&nbsp; calendario académico oficial 26/27.<br>Confirma siempre el horario definitivo al matricular.</p>
+   <p class="credit">Hecho por <a href="https://aaangelmartin.com" target="_blank" rel="noopener">Ángel Martín</a></p>
+ </div>
+</div>
+<div id="pdfHolder" style="position:fixed;left:-99999px;top:0"></div>
+<div class="modal" id="modal" onclick="if(event.target===this)closeModal()"><div class="modalcard" id="modalCard"></div></div>
+<input type="color" id="colorInput" style="position:fixed;left:-9999px">
+<script>
+const PERSONA="angel";
+const CAL={"c1_inicio":"2026-09-07","c1_fin":"2026-12-11","c2_inicio":"2027-01-26","c2_fin":"2027-05-07"};
+const SUBJECTS = {
+ "13870":{name:"Álgebra Lineal",curso:1,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"media",difA:"media",modalidad:"",motivo:"matemática abstracta de primero, asumible con constancia",groups:{"1088":[{d:"M",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.A02 (Leganés)"},{d:"X",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.D03 (Leganés)"}],"1089":[{d:"M",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.B01 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"7-20",aula:"2.3.A06 (Leganés)"}],"81":[{d:"X",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.D04 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C04 (Leganés)"}],"82":[{d:"X",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.C03 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.C02 (Leganés)"}],"83":[{d:"X",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.B03 (Leganés)"},{d:"J",ini:"19:00",fin:"20:30",wk:"7-20",aula:"2.3.B01 (Leganés)"}]}},
+ "13866":{name:"Cálculo",curso:1,cuatri:"C1",ects:6,tipo:"ob",pend:true,difG:"dificil",difA:"dificil",modalidad:"",motivo:"cálculo con demostraciones y examen muy exigente",groups:{"1088":[{d:"L",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.A06 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.A05 (Leganés)"}],"1089":[{d:"J",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.A02 (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.D04 (Leganés)"}],"1090":[{d:"L",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.A02 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.B02 (Leganés)"}],"81":[{d:"L",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C03 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.B01 (Leganés)"}],"82":[{d:"L",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.A05 (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.C01 (Leganés)"}],"83":[{d:"L",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.A06 (Leganés)"},{d:"V",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.B05 (Leganés)"}]}},
+ "20768":{name:"Física",curso:1,cuatri:"C1",ects:6,tipo:"ob",pend:true,difG:"dificil",difA:"dificil",modalidad:"",motivo:"física poco afín al perfil informático, examen duro",groups:{"81":[{d:"L",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.A02 (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.C02 (Leganés)"}],"82":[{d:"L",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C04 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C02 (Leganés)"}],"83":[{d:"L",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.C02 (Leganés)"},{d:"V",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.A01 (Leganés)"}],"84":[{d:"X",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.D01 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.C04 (Leganés)"}],"88":[{d:"L",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.C01 (Leganés)"},{d:"X",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.D02 (Leganés)"}],"89":[{d:"L",ini:"19:00",fin:"20:30",wk:"7-20",aula:"2.3.A03 (Leganés)"},{d:"M",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.A06 (Leganés)"}]}},
+ "13868":{name:"Programación",curso:1,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"media",difA:"facil",modalidad:"",motivo:"programación base, curva inicial pero fundamental",groups:{"1088":[{d:"M",ini:"09:00",fin:"10:30",wk:"7-20",aula:"4.1.D01 (Leganés)"},{d:"X",ini:"12:30",fin:"14:00",wk:"7-20",aula:"INF 4.S.D.01 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"17-18",aula:"INF 4.S.D.01 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"19-20",aula:"INF 4.S.D.02 (Leganés)"}],"1089":[{d:"L",ini:"09:00",fin:"10:30",wk:"7-20",aula:"4.0.D01 (Leganés)"},{d:"M",ini:"12:30",fin:"14:00",wk:"7-20",aula:"INF 4.S.D.01 (Leganés)"},{d:"X",ini:"12:30",fin:"14:00",wk:"17-18",aula:"INF 4.S.D.02 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"20",aula:"INF 4.S.D.03 (Leganés)"}],"1090":[{d:"X",ini:"15:30",fin:"17:00",wk:"7-20",aula:"4.1.D03 (Leganés)"},{d:"V",ini:"17:15",fin:"18:45",wk:"17-18,20",aula:"INF 4.S.D.02 (Leganés)"},{d:"V",ini:"19:00",fin:"20:30",wk:"7-20",aula:"INF 4.S.D.01 (Leganés)"}],"1091":[{d:"X",ini:"15:30",fin:"17:00",wk:"17-20",aula:"INF 4.S.D.01 (Leganés)"},{d:"X",ini:"17:15",fin:"18:45",wk:"7-20",aula:"4.0.E03 (Leganés)"},{d:"V",ini:"17:15",fin:"18:45",wk:"7-20",aula:"INF 4.S.D.01 (Leganés)"}],"81":[{d:"X",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.C04 (Leganés)"},{d:"X",ini:"12:30",fin:"14:00",wk:"9,14,17",aula:"INF 2.2.C.03 DUAL (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"7-20",aula:"INF 2.2.C.03 DUAL (Leganés)"}],"82":[{d:"X",ini:"10:45",fin:"12:15",wk:"7-20",aula:"4.0.E06 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"7-20",aula:"INF 4.S.D.01 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"9,14,17",aula:"INF 4.S.D.03 (Leganés)"}],"83":[{d:"L",ini:"19:00",fin:"20:30",wk:"14",aula:"INF 2.2.C.04 DUAL (Leganés)"},{d:"L",ini:"19:00",fin:"20:30",wk:"17",aula:"INF 1.2.G.03 DUAL (Leganés)"},{d:"L",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.C01 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"7-20",aula:"INF 2.2.C.04 DUAL (Leganés)"}]}},
+ "15970":{name:"Lógica",curso:1,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"media",difA:"media",modalidad:"",motivo:"lógica formal, abstracta pero carga contenida",groups:{"1087":[{d:"X",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.A01 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.A06 (Leganés)"}],"1088":[{d:"M",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.D02 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.D02 (Leganés)"}],"1089":[{d:"X",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C02 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.C02 (Leganés)"}],"81":[{d:"L",ini:"09:00",fin:"10:30",wk:"2-15",aula:"2.3.B02 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.C04 (Leganés)"}],"82":[{d:"X",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.C04 (Leganés)"},{d:"J",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.D04 (Leganés)"}],"83":[{d:"L",ini:"15:30",fin:"17:00",wk:"2-15",aula:"2.3.C02 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.A02 (Leganés)"}]}},
+ "15971":{name:"Matemática Discreta",curso:1,cuatri:"C2",ects:6,tipo:"ob",pend:true,difG:"media",difA:"media",modalidad:"",motivo:"combinatoria, grafos y demostraciones, esfuerzo moderado",groups:{"1087":[{d:"M",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.A03 (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.B03 (Leganés)"}],"1088":[{d:"M",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.B03 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.A06 (Leganés)"}],"1089":[{d:"M",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C02 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C02 (Leganés)"}],"81":[{d:"M",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.D02 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.D02 (Leganés)"}],"82":[{d:"M",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.D02 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.D04 (Leganés)"}],"83":[{d:"M",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.D04 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.D02 (Leganés)"}]}},
+ "20603":{name:"Probabilidad y Estadística",curso:1,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"media",difA:"media",modalidad:"",motivo:"probabilidad y estadística, problemas exigentes pero abordables",groups:{"1081":[{d:"L",ini:"12:30",fin:"14:00",wk:"2-15",aula:"2.3.A01 (Leganés)"},{d:"X",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.A01 (Leganés)"}],"1082":[{d:"M",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.A05 (Leganés)"},{d:"V",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.C04 (Leganés)"}],"1088":[{d:"M",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.B01 (Leganés)"},{d:"V",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.B01 (Leganés)"}],"1089":[{d:"M",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.B05 (Leganés)"},{d:"V",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.D04 (Leganés)"}]}},
+ "20604":{name:"Técnicas de Programación",curso:1,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"media",difA:"facil",modalidad:"",motivo:"técnicas de programación, práctica continua y proyectos",groups:{"1088":[{d:"L",ini:"10:45",fin:"12:15",wk:"2-15",aula:"2.3.B03 (Leganés)"},{d:"X",ini:"12:30",fin:"14:00",wk:"2-15",aula:"2.3.A04 (Leganés)"}],"1089":[{d:"L",ini:"17:15",fin:"18:45",wk:"2-15",aula:"2.3.B05 (Leganés)"},{d:"X",ini:"17:15",fin:"18:45",wk:"2-15",aula:"2.3.B01 (Leganés)"}],"81":[{d:"M",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.C02 (Leganés)"},{d:"X",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.A04 (Leganés)"}],"82":[{d:"X",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C04 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C04 (Leganés)"}],"83":[{d:"L",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.C04 (Leganés)"},{d:"M",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C04 (Leganés)"}]}},
+ "13869":{name:"Tecnología de Computadores",curso:1,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"media",difA:"media",modalidad:"",motivo:"electrónica digital y circuitos lógicos, nivel intermedio",groups:{"81":[{d:"L",ini:"10:45",fin:"12:15",wk:"2-15",aula:"2.3.B02 (Leganés)"},{d:"X",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.D04 (Leganés)"}],"82":[{d:"L",ini:"19:00",fin:"20:30",wk:"2-15",aula:"2.3.A03 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.A02 (Leganés)"}],"83":[{d:"X",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.A01 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.D02 (Leganés)"}],"88":[{d:"L",ini:"12:30",fin:"14:00",wk:"2-15",aula:"2.3.A06 (Leganés)"},{d:"X",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.D02 (Leganés)"}],"89":[{d:"M",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.D01 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.A03 (Leganés)"}]}},
+ "19893":{name:"Competencias digitales para la ingeniería",curso:1,cuatri:"C1",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"",motivo:"competencias digitales básicas, carga muy baja",groups:{"401":[{d:"L",ini:"14:00",fin:"15:30",wk:"7-20",aula:"2.3.B03 (Leganés)"}],"402":[{d:"M",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.H03 (Leganés)"}],"403":[{d:"L",ini:"14:00",fin:"15:30",wk:"7-20",aula:"2.3.A01 (Leganés)"}],"404":[{d:"M",ini:"14:00",fin:"15:30",wk:"7-20",aula:"4.1.E05 (Leganés)"}],"405":[{d:"X",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.B03 (Leganés)"}],"406":[{d:"J",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.H03 (Leganés)"}],"407":[{d:"V",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.H03 (Leganés)"}],"408":[{d:"X",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.H03 (Leganés)"}],"409":[{d:"J",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.1.G01 (Leganés)"}]}},
+ "19790":{name:"Estrategias de Expresión",curso:1,cuatri:"C1",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"",motivo:"expresión y comunicación, asignatura ligera",groups:{"751":[{d:"J",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.C01 (Leganés)"}],"752":[{d:"V",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.C01 (Leganés)"}],"753":[{d:"M",ini:"14:00",fin:"15:30",wk:"7-20",aula:"7.2.J03 (Leganés)"}],"754":[{d:"X",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.1.G01 (Leganés)"}],"755":[{d:"J",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.B01 (Leganés)"}],"756":[{d:"V",ini:"14:00",fin:"15:30",wk:"7-20",aula:"7.2.H01 (Leganés)"}],"757":[{d:"M",ini:"14:00",fin:"15:30",wk:"7-20",aula:"2.3.D04 (Leganés)"}],"758":[{d:"L",ini:"14:00",fin:"15:30",wk:"7-20",aula:"1.0.F02 (Leganés)"}],"759":[{d:"X",ini:"14:00",fin:"15:30",wk:"7-20",aula:"2.3.A01 (Leganés)"}]}},
+ "20605":{name:"Estructura de Datos",curso:2,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"media",difA:"facil",modalidad:"",motivo:"estructuras de datos, núcleo con prácticas continuas",groups:{"1081":[{d:"L",ini:"12:30",fin:"14:00",wk:"11",aula:"4.0.E06 (Leganés)"},{d:"L",ini:"12:30",fin:"14:00",wk:"13,19",aula:"2.3.C04 (Leganés)"},{d:"L",ini:"12:30",fin:"14:00",wk:"17",aula:"2.3.D05 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.C01 (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"7-20",aula:"INF 2.2.C.04 DUAL (Leganés)"}],"1082":[{d:"L",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.C03 (Leganés)"},{d:"M",ini:"12:30",fin:"14:00",wk:"7-20",aula:"INF 2.2.C.03 DUAL (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"11,13,17,19",aula:"2.3.C03 (Leganés)"}],"1083":[{d:"L",ini:"19:00",fin:"20:30",wk:"11,13,17,19",aula:"2.3.B01 (Leganés)"},{d:"L",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.A06 (Leganés)"},{d:"M",ini:"15:30",fin:"17:00",wk:"7-20",aula:"INF 2.2.C.04 DUAL (Leganés)"}],"1088":[{d:"M",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.B01 (Leganés)"},{d:"X",ini:"09:00",fin:"10:30",wk:"11,13,17,19",aula:"2.3.A04 (Leganés)"},{d:"V",ini:"09:00",fin:"10:30",wk:"7-20",aula:"INF 2.2.C.03 DUAL (Leganés)"}],"1089":[{d:"M",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.B04 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"11,13,19",aula:"2.3.B01 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"17",aula:"2.3.B02 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"7-20",aula:"INF 2.2.C.03 DUAL (Leganés)"}]}},
+ "15974":{name:"Ingeniería del Software",curso:2,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"facil",difA:"facil",modalidad:"",motivo:"conceptual y con entregas, poca dificultad técnica",groups:{"81":[{d:"M",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C03 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C03 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"10,12,14",aula:"2.3.B05 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"17",aula:"2.3.D03 (Leganés)"}],"82":[{d:"M",ini:"10:45",fin:"12:15",wk:"7-20",aula:"4.0.E04 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.D01 (Leganés)"},{d:"V",ini:"17:15",fin:"18:45",wk:"10,12,14,17",aula:"4.1.E06 (Leganés)"}],"83":[{d:"L",ini:"09:00",fin:"10:30",wk:"10,12,14,17",aula:"2.3.C03 (Leganés)"},{d:"M",ini:"19:00",fin:"20:30",wk:"7-20",aula:"2.3.A04 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"7-20",aula:"7.2.J01 (Leganés)"}],"88":[{d:"M",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.B02 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.C03 (Leganés)"}],"89":[{d:"M",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.B03 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"7-20",aula:"4.1.E06 (Leganés)"}]}},
+ "13874":{name:"Estructura de Computadores",curso:2,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"media",difA:"media",modalidad:"",motivo:"ensamblador y arquitectura, algo árida pero llevadera",groups:{"1088":[{d:"J",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.B05 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"9,13-14,17",aula:"LAB 2.2.C.05 (Informática) (Leganés), LAB 2.2.C.06 (Informática) (Leganés)"},{d:"V",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.A03 (Leganés)"}],"1089":[{d:"X",ini:"15:30",fin:"17:00",wk:"9,13-14,17",aula:"LAB 2.2.C.05 (Informática) (Leganés), LAB 2.2.C.06 (Informática) (Leganés)"},{d:"J",ini:"19:00",fin:"20:30",wk:"7-20",aula:"2.3.A05 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"9,13-14,17",aula:"LAB 2.2.C.05 (Informática) (Leganés), LAB 2.2.C.06 (Informática) (Leganés)"},{d:"V",ini:"19:00",fin:"20:30",wk:"7-20",aula:"2.3.A02 (Leganés)"}],"81":[{d:"X",ini:"10:45",fin:"12:15",wk:"7-20",aula:"4.1.E01 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.C03 (Leganés)"}],"82":[{d:"X",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.A01 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.D03 (Leganés)"}]}},
+ "13877":{name:"Teoría de autómatas y lenguajes formales",curso:2,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"dificil",difA:"dificil",modalidad:"",motivo:"autómatas y Turing, muy teórica, hueso reconocido",groups:{"1088":[{d:"X",ini:"15:30",fin:"17:00",wk:"10,14,17",aula:"2.3.A06 (Leganés)"},{d:"X",ini:"15:30",fin:"17:00",wk:"12",aula:"7.0.J01 (Leganés)"},{d:"X",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.B02 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.A04 (Leganés)"}],"1089":[{d:"L",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.A01 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"10,12,14,17",aula:"2.3.B01 (Leganés)"},{d:"V",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.B01 (Leganés)"}],"81":[{d:"X",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.B01 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"14,16-17,19",aula:"2.3.A05 (Leganés)"},{d:"V",ini:"12:30",fin:"14:00",wk:"7-20",aula:"2.3.B04 (Leganés)"}],"82":[{d:"M",ini:"09:00",fin:"10:30",wk:"7-20",aula:"2.3.B05 (Leganés)"},{d:"V",ini:"12:30",fin:"14:00",wk:"14,16,19",aula:"2.3.C04 (Leganés)"},{d:"V",ini:"12:30",fin:"14:00",wk:"17",aula:"2.3.C02 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C03 (Leganés)"}],"83":[{d:"M",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.C02 (Leganés)"},{d:"X",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.A01 (Leganés)"},{d:"V",ini:"10:45",fin:"12:15",wk:"14,16-17,19",aula:"4.0.E06 (Leganés)"}]}},
+ "13875":{name:"Fundamentos de gestión empresarial",curso:2,cuatri:"C1",ects:6,tipo:"ob",pend:false,difG:"facil",difA:"facil",modalidad:"",motivo:"gestión empresarial, contenido ligero para informáticos",groups:{"1088":[{d:"X",ini:"09:00",fin:"10:30",wk:"10,14,16,18",aula:"2.3.A04 (Leganés)"},{d:"X",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.B02 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"7-20",aula:"2.3.C01 (Leganés)"}],"1089":[{d:"L",ini:"12:30",fin:"14:00",wk:"10,14,16,18",aula:"2.3.D02 (Leganés)"},{d:"L",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.A05 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.C01 (Leganés)"}],"81":[{d:"L",ini:"09:00",fin:"10:30",wk:"12,14,16,18",aula:"4.1.D01 (Leganés)"},{d:"L",ini:"10:45",fin:"12:15",wk:"7-20",aula:"4.0.E06 (Leganés)"},{d:"X",ini:"09:00",fin:"10:30",wk:"7-20",aula:"4.0.E04 (Leganés)"}],"82":[{d:"L",ini:"19:00",fin:"20:30",wk:"12,14,16,18",aula:"2.3.B01 (Leganés)"},{d:"L",ini:"17:15",fin:"18:45",wk:"7-20",aula:"2.3.D02 (Leganés)"},{d:"V",ini:"15:30",fin:"17:00",wk:"7-20",aula:"2.3.A06 (Leganés)"}]}},
+ "18179":{name:"Desarrollo de Software",curso:2,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"media",difA:"facil",modalidad:"",motivo:"desarrollo por proyectos, carga de trabajo continua",groups:{"81":[{d:"X",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.A03 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.A01 (Leganés)"}],"82":[{d:"M",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.A01 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.D04 (Leganés)"}],"83":[{d:"M",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.D04 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.A01 (Leganés)"}],"87":[{d:"L",ini:"10:45",fin:"12:15",wk:"2-15",aula:"2.3.B04 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.B02 (Leganés)"}],"88":[{d:"L",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.A06 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.A01 (Leganés)"}]}},
+ "20606":{name:"Diseño de Algoritmos",curso:2,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"dificil",difA:"media",modalidad:"",motivo:"diseño de algoritmos y complejidad, muy exigente",groups:{"81":[{d:"M",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.B05 (Leganés)"},{d:"X",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.A02 (Leganés)"}],"82":[{d:"L",ini:"09:00",fin:"10:30",wk:"2-15",aula:"2.3.A04 (Leganés)"},{d:"X",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.B04 (Leganés)"}],"83":[{d:"L",ini:"15:30",fin:"17:00",wk:"2-15",aula:"2.3.A02 (Leganés)"},{d:"M",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.B04 (Leganés)"}],"88":[{d:"L",ini:"09:00",fin:"10:30",wk:"2-15",aula:"2.3.D04 (Leganés)"},{d:"X",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.B01 (Leganés)"}],"89":[{d:"M",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.B05 (Leganés)"},{d:"X",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.D01 (Leganés)"}]}},
+ "13883":{name:"Inteligencia Artificial",curso:2,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"media",difA:"media",modalidad:"",motivo:"IA con búsqueda y razonamiento, dificultad intermedia",groups:{"1087":[{d:"X",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.A01 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.A03 (Leganés)"}],"1088":[{d:"L",ini:"19:00",fin:"20:30",wk:"2-15",aula:"2.3.A01 (Leganés)"},{d:"X",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.A04 (Leganés)"}],"81":[{d:"M",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.C01 (Leganés)"},{d:"J",ini:"09:00",fin:"10:30",wk:"1-15",aula:"2.3.D05 (Leganés)"}],"82":[{d:"M",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.D05 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.D05 (Leganés)"}],"83":[{d:"M",ini:"19:00",fin:"20:30",wk:"1-15",aula:"2.3.D01 (Leganés)"},{d:"X",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.D05 (Leganés)"}]}},
+ "13878":{name:"Sistemas Operativos",curso:2,cuatri:"C2",ects:6,tipo:"ob",pend:false,difG:"dificil",difA:"media",modalidad:"",motivo:"concurrencia y C, prácticas duras, hueso clásico",groups:{"1088":[{d:"L",ini:"12:30",fin:"14:00",wk:"2-15",aula:"2.3.B02 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.B04 (Leganés)"}],"1089":[{d:"L",ini:"17:15",fin:"18:45",wk:"2-15",aula:"2.3.D02 (Leganés)"},{d:"J",ini:"17:15",fin:"18:45",wk:"1-15",aula:"2.3.D02 (Leganés)"}],"81":[{d:"X",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.A04 (Leganés)"},{d:"J",ini:"10:45",fin:"12:15",wk:"1-15",aula:"2.3.B05 (Leganés)"}],"82":[{d:"M",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.B02 (Leganés)"},{d:"J",ini:"12:30",fin:"14:00",wk:"1-15",aula:"2.3.B02 (Leganés)"}],"83":[{d:"X",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C03 (Leganés)"},{d:"J",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.C03 (Leganés)"}]}},
+ "13467":{name:"Presentaciones Eficaces",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"taller práctico de exposiciones en clase, sin examen teórico",groups:{"901":[{d:"L",ini:"15:30",fin:"17:00",wk:"2-15",aula:"4.1.E04 (Leganés)"}]}},
+ "14511":{name:"Outside the Box. Pensamiento crítico y análisis de problemas",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"taller creativo dinámico, evaluación por participación",groups:{"902":[{d:"L",ini:"15:30",fin:"17:00",wk:"2-15",aula:"4.1.E06 (Leganés)"}]}},
+ "14508":{name:"Leading your team. Liderazgo, motivación y toma de decisiones",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"trabajo en equipo y dinámicas de liderazgo con entregas grupales",groups:{"902":[{d:"L",ini:"15:30",fin:"17:00",wk:"2-15",aula:"4.1.E05 (Leganés)"}]}},
+ "13454":{name:"Diseño y planificación de proyectos",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"exige elaborar un proyecto planificado con hitos",groups:{"901":[{d:"L",ini:"15:30",fin:"17:00",wk:"2-15",aula:"4.1.D01 (Leganés)"}]}},
+ "18999":{name:"cómo abordar la complejidad y transformar la cultura empresarial",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"metodología ágil aplicada en proyecto de equipo",groups:{"902":[{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.B01 (Leganés)"}]}},
+ "13457":{name:"Creatividad e Innovación",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"taller de creatividad muy práctico y ligero",groups:{"903":[{d:"L",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.D04 (Leganés)"}]}},
+ "18464":{name:"Definición de la carrera profesional",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual y reflexivo sobre la carrera profesional, poca carga",groups:{"902":[{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"Virtual"}]}},
+ "14505":{name:"Emprendimiento",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"desarrollo de un plan de negocio como proyecto",groups:{"902":[{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.A03 (Leganés)"}]}},
+ "14509":{name:"Design Thinking",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"proyecto por fases centrado en el usuario, trabajo en grupo",groups:{"901":[{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.D05 (Leganés)"}]}},
+ "19910":{name:"Gestión del estrés en el entorno laboral",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"taller de bienestar y técnicas de gestión emocional",groups:{"901":[{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"2.3.A05 (Leganés)"}]}},
+ "14506":{name:"Análisis y toma de decisiones",curso:2,cuatri:"C2",ects:3,tipo:"opt",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"casos analíticos y ejercicios de toma de decisiones",groups:{"902":[{d:"V",ini:"15:30",fin:"17:00",wk:"1-15",aula:"7.1.J07 (Leganés)"}]}},
+ "12696":{name:"Agua y energía en zonas empobrecidas",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial con enfoque de cooperación e ingeniería aplicada",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B01 (Leganés)"}]}},
+ "10501":{name:"Las minorías en la historia de España",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual, temario histórico ligero con ensayo",groups:{"1":[{d:"X",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "11714":{name:"Arte y Tecnología",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, combina arte y tecnología con trabajos",groups:{"2":[{d:"X",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B01 (Leganés)"}]}},
+ "12749":{name:"Ética para Ingenieros",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, ensayos y debates éticos, lecturas",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B03 (Leganés)"}]}},
+ "11682":{name:"Liderazgo Inclusivo",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Híbrida",motivo:"híbrida con dinámicas y trabajo grupal de liderazgo",groups:{"2":[{d:"V",ini:"14:00",fin:"15:30",wk:"1,4,8,11,15",aula:"1.0.F01 (Leganés)"},{d:"V",ini:"14:00",fin:"15:30",wk:"2,5,9,12,14",aula:"Virtual"},{d:"V",ini:"14:00",fin:"15:30",wk:"3,6-7,10,13",aula:"* DOCENCIA EXTERNA LEGANES"}]}},
+ "20730":{name:"La Unión Europea en un mundo cambiante",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, actualidad UE con análisis y ensayos",groups:{"1":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"1.0.F01 (Leganés)"}]}},
+ "20732":{name:"La mecánica del biohacking y del deporte",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"dificil",difA:"dificil",modalidad:"Presencial",motivo:"contenido de biomecánica y física del deporte, presencial",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "12826":{name:"Mujeres en la Ciencia",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, requiere trabajos y asistencia continuada",groups:{"1":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"1.0.F02 (Leganés)"}]}},
+ "11150":{name:"Música y Tecnología",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual, temática amena de música y tecnología",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "11149":{name:"Teatro y religión en la antigüedad",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"dificil",difA:"dificil",modalidad:"Presencial",motivo:"presencial con lecturas densas de textos clásicos",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.H03 (Leganés)"}]}},
+ "11686":{name:"Mujeres en la Ciencia",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, mismo contenido que G1 con trabajos",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.F02 (Leganés)"}]}},
+ "11211":{name:"La Conquista del Espacio",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, temario divulgativo pero con asistencia",groups:{"1":[{d:"V",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "11072":{name:"Ephemera",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Híbrida",motivo:"híbrida, materia amena de baja carga",groups:{"1":[{d:"X",ini:"14:00",fin:"15:30",wk:"1,4,8,11,15",aula:"1.0.B03 (Leganés)"},{d:"X",ini:"14:00",fin:"15:30",wk:"2,5,9,12,14",aula:"Virtual"},{d:"X",ini:"14:00",fin:"15:30",wk:"3,6-7,10,13",aula:"* DOCENCIA EXTERNA LEGANES"}]}},
+ "11202":{name:"Nazis: la tragedia de Europa (1920-1945)",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, historia con volumen de contenido",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"2.3.A04 (Leganés)"}]}},
+ "11336":{name:"Historia del Español",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Virtual",motivo:"virtual pero lingüística con conceptos que memorizar",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "11489":{name:"La Materia del Arte",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Híbrida",motivo:"híbrida, historia del arte con trabajos",groups:{"1":[{d:"X",ini:"14:00",fin:"15:30",wk:"1-2,4,7,12,15",aula:"1.0.C02 (Leganés)"},{d:"X",ini:"14:00",fin:"15:30",wk:"3,6,8-10,13",aula:"* DOCENCIA EXTERNA LEGANES"},{d:"X",ini:"14:00",fin:"15:30",wk:"5,11,14",aula:"Virtual"}]}},
+ "12841":{name:"República en España (1931-1939)",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, historia con temario amplio",groups:{"1":[{d:"V",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.F02 (Leganés)"}]}},
+ "19462":{name:"Seguridad y el analista de inteligencia",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual, temática atractiva de inteligencia, carga moderada-baja",groups:{"2":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"Virtual"}]}},
+ "10983":{name:"El reinado de Juan Carlos I (1975-2014)",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, historia reciente con trabajos",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B02 (Leganés)"}]}},
+ "11263":{name:"Ciencia y Ficción",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"presencial pero muy ameno, ciencia y ficción",groups:{"1":[{d:"V",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B01 (Leganés)"}]}},
+ "11297":{name:"Derechos Humanos y Desarrollo sostenible",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, DDHH y sostenibilidad con ensayos",groups:{"1":[{d:"X",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B02 (Leganés)"}]}},
+ "11073":{name:"El Siglo de la Física",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"dificil",difA:"dificil",modalidad:"Presencial",motivo:"presencial con conceptos reales de física del siglo XX",groups:{"1":[{d:"V",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B02 (Leganés)"}]}},
+ "11188":{name:"La historia de la pintura hasta 1945",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, historia del arte con mucho que memorizar",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.1.G01 (Leganés)"}]}},
+ "10529":{name:"Expresión Americana. Libertad al margen de la Ley",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, literatura con lecturas y ensayos",groups:{"1":[{d:"V",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B03 (Leganés)"}]}},
+ "11717":{name:"Biomedicina para Principiantes",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual e introductoria, biomedicina para principiantes",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "11681":{name:"hacia un futuro sostenible",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"presencial pero afín al grado, TIC y sostenibilidad",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.F01 (Leganés)"}]}},
+ "20731":{name:"Estándares de Interoperabilidad",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, contenido técnico de estándares",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.B03 (Leganés)"}]}},
+ "12804":{name:"Las Ideas de la Ciencia",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Virtual",motivo:"virtual, filosofía de la ciencia con lecturas",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "11337":{name:"Historia del Ferrocarril en España",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual, historia divulgativa del ferrocarril",groups:{"1":[{d:"J",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "12764":{name:"AIRBUS/BOEING",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual, historia amena de la aviación",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "12789":{name:"La Guerra en la Historia",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, historia militar con temario amplio",groups:{"1":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"2.3.B02 (Leganés)"}]}},
+ "11191":{name:"La postguerra en Europa y EEUU (1945-1975)",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, historia de la postguerra con trabajos",groups:{"1":[{d:"V",ini:"14:00",fin:"15:30",wk:"1-15",aula:"1.0.C02 (Leganés)"}]}},
+ "12884":{name:"Conflicto y cine en Oriente Medio",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Virtual",motivo:"virtual, cine y debate sobre Oriente Medio",groups:{"1":[{d:"M",ini:"14:00",fin:"15:30",wk:"1-15",aula:"Virtual"}]}},
+ "12752":{name:"Felicidad, ciencia y educación",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"facil",difA:"facil",modalidad:"Presencial",motivo:"presencial pero temática ligera de bienestar",groups:{"2":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"1.0.C01 (Leganés)"}]}},
+ "20728":{name:"Energía y cambio climático. El desafío del siglo XXI",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, energía y clima con base científica",groups:{"1":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"1.0.B03 (Leganés)"}]}},
+ "12710":{name:"Ciencia, tecnología y género",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Híbrida",motivo:"híbrida, ciencia y género con lecturas y ensayos",groups:{"1":[{d:"L",ini:"14:00",fin:"15:30",wk:"1,4,7,10,13",aula:"1.0.B02 (Leganés)"},{d:"L",ini:"14:00",fin:"15:30",wk:"2,5,8,11,14",aula:"Virtual"},{d:"L",ini:"14:00",fin:"15:30",wk:"3,6,9,12,15",aula:"* DOCENCIA EXTERNA LEGANES"}]}},
+ "11692":{name:"¿Qué significa todo esto? Una introducción a la filosofía",curso:2,cuatri:"C2",ects:3,tipo:"hum",pend:false,difG:"media",difA:"media",modalidad:"Presencial",motivo:"presencial, filosofía con conceptos abstractos y ensayos",groups:{"1":[{d:"L",ini:"14:00",fin:"15:30",wk:"2-15",aula:"1.0.B01 (Leganés)"}]}}
+};
+const VERURL=c=>`https://aplicaciones.uc3m.es/consultaHorarios/porAsignatura.htm?ano=2026&centro=2&plan=570&asignatura=${c}&idioma=es`;
+const DAYS=["L","M","X","J","V"],DAYNAME={L:"Lunes",M:"Martes",X:"Miércoles",J:"Jueves",V:"Viernes"},WDJS={L:1,M:2,X:3,J:4,V:5};
+const H0=9,H1=21,PXH=48;
+const COLORS=["#8ea2ff","#5fd0b0","#ffc46b","#c9a3ff","#ff9db1","#8fe08f","#7fd6d6","#f4a261","#b0c4ff","#e0a3c8","#9ce0c4","#d6c98f","#ff8fb0","#a0d8ef"];
+let colorMap={},ci=0;function colorFor(c){if(!colorMap[c]){colorMap[c]=COLORS[ci%COLORS.length];ci++;}return colorMap[c];}
+function toMin(t){const[a,b]=t.split(":").map(Number);return a*60+b;}
+function parseWeeks(s){const r=new Set();(s||"").split(",").forEach(p=>{p=p.trim();if(!p)return;if(p.includes("-")){const[a,b]=p.split("-").map(Number);if(!isNaN(a)&&!isNaN(b))for(let i=a;i<=b;i++)r.add(i);}else{const n=Number(p);if(!isNaN(n))r.add(n);}});return r;}
+function weeksLabel(set){const a=[...set].sort((x,y)=>x-y);if(!a.length)return"—";let o=[],i=0;while(i<a.length){let j=i;while(j+1<a.length&&a[j+1]===a[j]+1)j++;o.push(i===j?`${a[i]}`:`${a[i]}-${a[j]}`);i=j+1;}return o.join(", ");}
+function interWeeks(a,b){const r=[];for(const x of a)if(b.has(x))r.push(x);return new Set(r);}
+function shortAula(a){return (a||"").replace(/\s*\(Legan[eé]s\)/i,"").trim();}
+function isEng(g){return g==="87"||g==="88"||g==="89";}
+function dif(S){return PERSONA==="angel"?(S.difA||S.difG):S.difG;}
+const st={sem:"C1",sel:{},mode:null,active:null,gg:"",filter:{facil:true,media:true,dificil:true},mfilter:{Presencial:true,Virtual:true,"Híbrida":true}};
+const PRESETS=[{"t": "⭐ Recomendado 30 ECTS", "star": true, "codes": ["13866", "15974", "20605", "15971", "18179"], "g": "81"}, {"t": "Tardes libres (clases de mañana)", "codes": ["15974", "20605", "13875", "18179", "13883"], "g": "81"}, {"t": "Mañanas libres (clases de tarde)", "codes": ["15974", "13874", "18179", "13878"], "g": "83"}, {"t": "Solo mis pendientes", "codes": ["13866", "20768", "15971"]}];
+function toggleTheme(){const d=document.documentElement;const dark=d.dataset.theme==="dark";d.dataset.theme=dark?"":"dark";
+ document.getElementById("themeBtn").textContent=dark?"🌙 Oscuro":"☀️ Claro";try{localStorage.setItem("tema",dark?"":"dark");}catch(e){}}
+(function(){try{if(localStorage.getItem("tema")==="dark"){document.documentElement.dataset.theme="dark";}}catch(e){}})();
+function inScope(S){return true;}
+function visible(S){return S.cuatri===st.sem||S.cuatri==="H";}
+function passFilter(S){if(!st.filter[dif(S)])return false;if(S.modalidad&&!st.mfilter[S.modalidad])return false;return true;}
+function allGroups(){const s=new Set();for(const c in SUBJECTS)Object.keys(SUBJECTS[c].groups).forEach(g=>s.add(g));return [...s].sort((a,b)=>a-b);}
+function buildCatalog(){
+ const cat=document.getElementById("catalog");const pend=[],c1ob=[],c1op=[],c2ob=[],c2op=[];
+ for(const c in SUBJECTS){const S=SUBJECTS[c];if(!visible(S)||!inScope(S)||!passFilter(S))continue;
+   const isOpt=(S.tipo==="opt"||S.tipo==="hum");
+   if(S.curso===1){if(PERSONA==="angel"){if(S.pend)pend.push(c);} else {isOpt?c1op.push(c):c1ob.push(c);}}
+   else {isOpt?c2op.push(c):c2ob.push(c);}}
+ let h="";
+ // PRIMER CURSO
+ if(pend.length||c1ob.length||c1op.length){h+="<div class='coursehdr'>Primer curso</div>";
+   if(PERSONA==="angel"&&pend.length){h+="<div class='subhdr'>⚠️ Tus pendientes</div>";pend.forEach(c=>h+=card(c));}
+   if(c1ob.length){h+="<div class='subhdr'>Obligatorias</div>";c1ob.forEach(c=>h+=card(c));}
+   if(c1op.length){h+="<div class='subhdr'>Optativas (3 ECTS)</div>";c1op.forEach(c=>h+=card(c));}}
+ // SEGUNDO CURSO
+ if(c2ob.length||c2op.length){h+="<div class='coursehdr'>Segundo curso</div>";
+   if(c2ob.length){h+="<div class='subhdr strong'>Obligatorias</div>";c2ob.forEach(c=>h+=card(c));}
+   if(c2op.length){h+="<div class='subhdr strong'>Optativas y Humanidades (3 ECTS)</div>";c2op.forEach(c=>h+=card(c));}}
+ cat.innerHTML=h||"<p class='hint'>Nada con estos filtros.</p>";
+}
+function card(code){
+ const S=SUBJECTS[code],sel=(code in st.sel),groups=Object.keys(S.groups),d=dif(S);
+ const dtxt=d==="facil"?"Fácil":d==="dificil"?"Difícil":"Media";
+ const pendB=(PERSONA==="angel"&&S.pend)?`<span class='badge b-pend'>⚠️ Pendiente</span>`:"";
+ const modB=S.modalidad?`<span class='mod ${S.modalidad}'>${S.modalidad}</span>`:"";
+ const cursoLbl=S.cuatri==="H"?"Humanidad":(S.curso+"º");
+ return `<div class='cs ${sel?"sel":""}' data-c='${code}' style='--sc:${colorFor(code)}'>
+   <div class='bar'></div>
+   <div class='body'>
+     <div class='r1'><span class='name'>${S.name}</span>
+       <span class='badges'>${pendB}${modB}<span class='badge b-${d}' title="${(S.motivo||'').replace(/"/g,"'")}">${dtxt}</span></span></div>
+     <div class='meta'>${S.ects} ECTS · ${cursoLbl}
+       <button class='verify' onclick='event.stopPropagation();window.open(VERURL("${code}"),"_blank")'>🔎 verificar</button></div>
+     <div class='ctrls'>
+       <select class='grpsel' ${st.gg?"disabled":""} title='${st.gg?"Grupo fijado arriba — pon \\'Por asignatura\\' para cambiarlo":""}' onchange='pickGroup("${code}",this.value)' onclick='event.stopPropagation()'>
+         ${groups.map(g=>`<option value='${g}' ${st.sel[code]===g?"selected":""}>Grupo ${g}${isEng(g)?" 🇬🇧 inglés":""} — ${resume(code,g)}</option>`).join("")}</select>
+       <input type='color' class='swatch' value='${colorFor(code)}' title='Cambiar color' onclick='event.stopPropagation()' onchange='setColor("${code}",this.value)'>
+     </div>
+   </div></div>`;
+}
+function resume(code,g){return mergeSlots(SUBJECTS[code].groups[g]||[]).map(s=>`${s.d}${s.ini.slice(0,2)}`).join(" ");}
+function mergeSlots(rows){const m={};rows.forEach(r=>{const k=r.d+r.ini+r.fin;if(!m[k])m[k]={d:r.d,ini:r.ini,fin:r.fin,ws:new Set(),rows:[]};parseWeeks(r.wk).forEach(w=>m[k].ws.add(w));m[k].rows.push(r);});return Object.values(m);}
+window.pickGroup=(c,g)=>{st.sel[c]=g;goCustom();render();};
+window.setColor=(c,v)=>{colorMap[c]=v;buildCatalog();render();};
+document.getElementById("catalog").addEventListener("click",e=>{const el=e.target.closest(".cs");if(!el)return;
+ const c=el.dataset.c;if(c in st.sel)delete st.sel[c];else{const g=Object.keys(SUBJECTS[c].groups);st.sel[c]=st.gg&&SUBJECTS[c].groups[st.gg]?st.gg:(g.length?g[0]:null);}
+ goCustom();buildCatalog();render();});
+function goCustom(){st.mode="custom";st.active=null;}
+function calHTML(sem,hmin,hmax,pxh){
+ hmin=(hmin==null?H0:hmin);hmax=(hmax==null?H1:hmax);pxh=pxh||PXH;
+ const blocks=[];for(const code in st.sel){const S=SUBJECTS[code];if(!(S.cuatri===sem||S.cuatri==="H")||!inScope(S))continue;const g=st.sel[code];if(g==null||!S.groups[g])continue;
+   mergeSlots(S.groups[g]).forEach(s=>blocks.push({code,g,d:s.d,ini:s.ini,fin:s.fin,ws:s.ws,rows:s.rows}));}
+ const byday={};DAYS.forEach(d=>byday[d]=[]);blocks.forEach(b=>byday[b.d].push(b));const clashes=[];
+ DAYS.forEach(d=>{const arr=byday[d].sort((a,b)=>toMin(a.ini)-toMin(b.ini));arr.forEach(s=>{s._lanes=1;s._lane=0;s._clashW=new Set();});
+   for(let i=0;i<arr.length;i++)for(let j=i+1;j<arr.length;j++){const ov=toMin(arr[i].ini)<toMin(arr[j].fin)&&toMin(arr[j].ini)<toMin(arr[i].fin);
+     if(ov){arr[j]._lane=1;arr[i]._lanes=2;arr[j]._lanes=2;if(arr[i].code!==arr[j].code){const cw=interWeeks(arr[i].ws,arr[j].ws);if(cw.size){cw.forEach(w=>{arr[i]._clashW.add(w);arr[j]._clashW.add(w);});clashes.push({d,a:arr[i],b:arr[j],w:weeksLabel(cw)});}}}}});
+ const H=(hmax-hmin)*pxh,grad=`repeating-linear-gradient(var(--calbg) 0 ${pxh-1}px,var(--calline) ${pxh-1}px ${pxh}px)`;
+ let h=`<div class='calhead'></div>`;DAYS.forEach(d=>h+=`<div class='calhead'>${DAYNAME[d]}</div>`);
+ h+=`<div class='axis' style='height:${H}px'>`;for(let hh=hmin;hh<=hmax;hh++)h+=`<div class='h' style='top:${(hh-hmin)*pxh}px'>${hh}:00</div>`;h+=`</div>`;
+ DAYS.forEach(d=>{h+=`<div class='daycol' style='height:${H}px;background:${grad}'>`;
+   byday[d].forEach(s=>{const top=(toMin(s.ini)-hmin*60)/60*pxh,hgt=(toMin(s.fin)-toMin(s.ini))/60*pxh-2,w=100/(s._lanes||1),left=(s._lane||0)*w;
+     const punt=s.ws.size>0&&s.ws.size<10,wl=weeksLabel(s.ws);
+     const rooms=[...new Set(s.rows.map(r=>shortAula(r.aula)).filter(Boolean))];const aula=rooms.slice(0,2).join(" / ")+(rooms.length>2?"…":"");
+     const tip=(SUBJECTS[s.code].name+" · G"+s.g+"\\n"+s.ini+"-"+s.fin).replace(/"/g,"'");
+     const clashCls=s._clashW.size?(s._clashW.size>=s.ws.size?"clash-full":"clash-part"):"";
+     h+=`<div class='ev ${clashCls} ${punt?"punt":""}' data-code='${s.code}' data-g='${s.g}' title="${tip}" style='top:${top}px;height:${hgt}px;left:${left}%;width:${w}%;background:${colorFor(s.code)}'>${SUBJECTS[s.code].name}<small>G${s.g} · ${s.ini}-${s.fin}</small><small>sem ${wl}</small><small>🏫 ${aula||"—"}</small></div>`;});
+   h+=`</div>`;});
+ return {h,clashes,blocks};
+}
+function render(){
+ const {h,clashes,blocks}=calHTML(st.sem);
+ document.getElementById("cal").innerHTML=h;
+ document.getElementById("calTitle").textContent=`Horario semanal · ${st.sem==="C1"?"1er cuatrimestre":"2º cuatrimestre"}`;
+ let e1=0,e2=0,eH=0;for(const code in st.sel){const S=SUBJECTS[code];if(S.cuatri==="C1")e1+=S.ects;else if(S.cuatri==="C2")e2+=S.ects;else eH+=S.ects;}
+ const total=e1+e2+eH,daysUsed=new Set(blocks.map(b=>b.d));
+ document.getElementById("cNum").textContent=total;document.getElementById("cSub").innerHTML=`ECTS<br>${Object.keys(st.sel).length} asign.`;
+ document.getElementById("metrics").innerHTML=
+  `<div class='metric'><div class='v'>${e1}/${e2}${eH?` +${eH}`:""}</div><div class='l'>ECTS C1 / C2${eH?" / hum":""}</div></div>
+   <div class='metric'><div class='v'>${daysUsed.size}</div><div class='l'>días en campus (${st.sem})</div></div>
+   <div class='metric'><div class='v' style='color:${clashes.length?"var(--dificil)":"var(--facil)"}'>${clashes.length}</div><div class='l'>choques reales</div></div>
+   <div class='metric'><div class='v'>${total}</div><div class='l'>ECTS total año</div></div>`;
+ const morn=new Set(),aft=new Set();blocks.forEach(b=>{(toMin(b.ini)<14*60?morn:aft).add(b.d);});
+ let msg,cls;
+ if(!blocks.length){msg="Selecciona asignaturas para ver tu horario.";cls="mix";}
+ else if(aft.size===0){msg="🟢 Todas las clases de mañana → tardes y noches libres para trabajar.";cls="pm";}
+ else if(morn.size===0){msg="🔵 Todas las clases de tarde → mañanas libres para trabajar.";cls="am";}
+ else{const lm=DAYS.filter(d=>!morn.has(d)),lt=DAYS.filter(d=>!aft.has(d));msg=`🟠 Horario mixto. Mañanas libres: <b>${lm.map(d=>DAYNAME[d]).join(", ")||"—"}</b> · Tardes libres: <b>${lt.map(d=>DAYNAME[d]).join(", ")||"—"}</b>.`;cls="mix";}
+ document.getElementById("workBox").innerHTML=(PERSONA==="angel"&&blocks.length)?`<div class='note'>${msg}</div>`:"";
+ let al="";
+ if(clashes.length){const u=[...new Set(clashes.map(p=>`${DAYNAME[p.d]} ${p.a.ini}: ${SUBJECTS[p.a.code].name} ✕ ${SUBJECTS[p.b.code].name} <b>(semanas ${p.w})</b>`))];al+=`<div class='note bad'><b>⚠️ Choques reales:</b><br>${u.join("<br>")}</div>`;}
+ else if(blocks.length)al+=`<div class='note ok'>✅ Sin choques reales en este cuatrimestre.</div>`;
+ if(total>0&&total<30)al+=`<div class='note warn'><b>${total} ECTS</b> · por debajo de 30 → no llegas al mínimo de beca MEC.</div>`;
+ else if(total>=30&&total<48)al+=`<div class='note'>${total} ECTS · matrícula parcial → beca de matrícula. Aprueba ≈65% (${Math.ceil(total*.65)} ECTS) para renovar.</div>`;
+ else if(total>=48)al+=`<div class='note'>${total} ECTS · tramo 48–60 → parte de cuantías; ≈65% a aprobar.</div>`;
+ document.getElementById("alerts").innerHTML=al;updateMode();
+}
+document.getElementById("semTabs").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;st.sem=b.dataset.sem;
+ document.querySelectorAll("#semTabs button").forEach(x=>x.classList.toggle("on",x===b));buildCatalog();render();});
+document.querySelectorAll(".chip[data-f]").forEach(ch=>ch.addEventListener("click",()=>{const f=ch.dataset.f;st.filter[f]=!st.filter[f];ch.classList.toggle("on",st.filter[f]);ch.classList.toggle("off",!st.filter[f]);buildCatalog();}));
+document.querySelectorAll(".chip[data-m]").forEach(ch=>ch.addEventListener("click",()=>{const m=ch.dataset.m;st.mfilter[m]=!st.mfilter[m];ch.classList.toggle("on",st.mfilter[m]);ch.classList.toggle("off",!st.mfilter[m]);buildCatalog();}));
+function fillGG(){const wrap=document.getElementById("ggTabs");const gs=allGroups().filter(g=>g.length===2);
+ wrap.innerHTML="<button data-g='' class='on'>Por asignatura</button>"+gs.map(g=>`<button data-g='${g}'>${isEng(g)?"🇬🇧":"🇪🇸"} ${g}</button>`).join("");
+ wrap.querySelectorAll("button").forEach(b=>b.addEventListener("click",()=>{st.gg=b.dataset.g;
+   wrap.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b));
+   if(st.gg){for(const c in st.sel){if(SUBJECTS[c].groups[st.gg])st.sel[c]=st.gg;}goCustom();}
+   buildCatalog();render();}));}
+function applyPreset(i){const p=PRESETS[i];st.sel={};p.codes.forEach(code=>{if(SUBJECTS[code]){const g=Object.keys(SUBJECTS[code].groups);st.sel[code]=p.g&&SUBJECTS[code].groups[p.g]?p.g:(g.length?g[0]:null);}});st.mode=i;st.active=i;buildCatalog();render();}
+function clearAll(){st.sel={};st.mode=null;st.active=null;buildCatalog();render();}
+function updateMode(){const chip=document.getElementById("modechip");document.querySelectorAll("#plans .plan").forEach((b,i)=>b.classList.toggle("active",st.active===i));
+ if(st.mode===null){chip.className="modechip";chip.textContent="Plan: —";}else if(st.mode==="custom"){chip.className="modechip";chip.textContent="✏️ Personalizado";}else{chip.className="modechip made";chip.textContent="🎯 "+PRESETS[st.mode].t;}}
+function pad(n){return String(n).padStart(2,"0");}
+function fmtDT(d,hm){const[h,m]=hm.split(":");return d.getFullYear()+pad(d.getMonth()+1)+pad(d.getDate())+"T"+pad(+h)+pad(+m)+"00";}
+function firstDate(iso,wd){const d=new Date(iso+"T00:00:00");while(d.getDay()!==wd)d.setDate(d.getDate()+1);return d;}
+function exportICS(){if(!CAL||!CAL.c1_inicio){alert("Fechas académicas no disponibles.");return;}
+ const codes=Object.keys(st.sel).filter(c=>st.sel[c]!=null);let ev=[],uid=0;
+ codes.forEach(c=>{const S=SUBJECTS[c],g=st.sel[c],sem=S.cuatri==="C1"?"c1":"c2",ini=CAL[sem+"_inicio"],fin=CAL[sem+"_fin"];if(!ini||!fin)return;
+   mergeSlots(S.groups[g]||[]).forEach(s=>{const wd=WDJS[s.d],start=firstDate(ini,wd),until=new Date(fin+"T235959"),uStr=until.getFullYear()+pad(until.getMonth()+1)+pad(until.getDate())+"T235959Z";
+     const room=[...new Set(s.rows.map(r=>shortAula(r.aula)).filter(Boolean))].join(" / ");uid++;
+     ev.push(["BEGIN:VEVENT","UID:mat-"+c+"-"+g+"-"+uid+"@uc3m","SUMMARY:"+S.name+" (G"+g+")","DTSTART:"+fmtDT(start,s.ini),"DTEND:"+fmtDT(start,s.fin),"RRULE:FREQ=WEEKLY;UNTIL="+uStr,"LOCATION:"+room,"DESCRIPTION:Grupo "+g+" · semanas "+s.rows.map(r=>r.wk).join("/"),"END:VEVENT"].join("\r\n"));});});
+ if(!ev.length){alert("Selecciona asignaturas primero.");return;}
+ const ics=["BEGIN:VCALENDAR","VERSION:2.0","PRODID:-//matricula-uc3m//ES","CALSCALE:GREGORIAN",...ev,"END:VCALENDAR"].join("\r\n");
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([ics],{type:"text/calendar"}));a.download="matricula_uc3m_2627.ics";a.click();}
+function pdfNode(sem,label){
+ const {blocks}=calHTML(sem);if(!blocks.length)return null;
+ let mn=24*60,mx=0;blocks.forEach(b=>{mn=Math.min(mn,toMin(b.ini));mx=Math.max(mx,toMin(b.fin));});
+ let hmin=Math.floor(mn/60),hmax=Math.ceil(mx/60);if(hmax<=hmin)hmax=hmin+1;
+ const pxh=Math.max(64,Math.min(120,Math.round(620/(hmax-hmin))));
+ const {h}=calHTML(sem,hmin,hmax,pxh);let tot=0;for(const c in st.sel)tot+=SUBJECTS[c].ects;
+ const node=document.createElement("div");node.className="pdfpage";
+ node.innerHTML=`<div class='pdftitle'>uc3m · Horario ${label} · Ing. Informática 26/27</div>
+   <div class='pdfsub'>${tot} ECTS · plan 570 · datos oficiales UC3M · confirma el horario definitivo al matricular</div>
+   <div class='calwrap'>${h}</div>`;
+ return node;
+}
+async function exportPDF(){
+ const codes=Object.keys(st.sel).filter(c=>st.sel[c]!=null);
+ if(!codes.length){alert("Selecciona asignaturas primero.");return;}
+ const nodes=[["C1","1er cuatrimestre"],["C2","2º cuatrimestre"]].map(([s,l])=>pdfNode(s,l)).filter(Boolean);
+ const holder=document.getElementById("pdfHolder");holder.innerHTML="";nodes.forEach(n=>holder.appendChild(n));
+ if(!window.jspdf||!window.html2canvas){window.print();return;}
+ try{
+   const {jsPDF}=window.jspdf;const doc=new jsPDF({orientation:"landscape",unit:"pt",format:"a4"});
+   const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight(),m=22;
+   for(let i=0;i<nodes.length;i++){
+     const canvas=await html2canvas(nodes[i],{scale:2,backgroundColor:"#ffffff",logging:false});
+     if(i>0)doc.addPage();
+     const iw=W-2*m;let fw=iw,fh=canvas.height*(iw/canvas.width);
+     if(fh>H-2*m){fh=H-2*m;fw=canvas.width*(fh/canvas.height);}
+     doc.addImage(canvas.toDataURL("image/png"),"PNG",(W-fw)/2,m,fw,fh);
+   }
+   doc.save("Mi_horario_UC3M_2627.pdf");
+ }catch(e){alert("No se pudo generar el PDF automáticamente; se abrirá el diálogo de impresión.");window.print();}
+ finally{holder.innerHTML="";}
+}
+function closeModal(){document.getElementById("modal").classList.remove("open");}
+function openEv(code,g){const S=SUBJECTS[code];const mine=mergeSlots(S.groups[g]||[]);const sem=S.cuatri;let cl=[];
+ for(const oc in st.sel){if(oc===code||st.sel[oc]==null)continue;const O=SUBJECTS[oc];if(!(O.cuatri===sem||O.cuatri==="H"||sem==="H"))continue;
+   mergeSlots(O.groups[st.sel[oc]]||[]).forEach(os=>{mine.forEach(ms=>{if(ms.d===os.d&&toMin(ms.ini)<toMin(os.fin)&&toMin(os.ini)<toMin(ms.fin)){const cw=interWeeks(ms.ws,os.ws);if(cw.size)cl.push(`${DAYNAME[ms.d]} ${ms.ini}–${ms.fin} con <b>${O.name}</b> (semanas ${weeksLabel(cw)})`);}});});}
+ const ses=mine.map(s=>{const rooms=[...new Set(s.rows.map(r=>r.aula).filter(Boolean))].join(" / ");return `<div class='mses'><b>${DAYNAME[s.d]}</b> ${s.ini}–${s.fin} · semanas ${weeksLabel(s.ws)}<br><span style='color:var(--muted)'>🏫 ${rooms||"—"}</span></div>`;}).join("");
+ const d=dif(S),dtxt=d==="facil"?"Fácil":d==="dificil"?"Difícil":"Media";
+ document.getElementById("modalCard").innerHTML=`<button class='x' onclick='closeModal()'>✕</button><h3>${S.name}</h3>
+   <div class='mrow'><b>Grupo</b> ${g}${isEng(g)?" 🇬🇧 (inglés)":""} · <b>${S.ects} ECTS</b> · ${S.curso}º · ${S.cuatri==="H"?"Humanidad":S.cuatri}</div>
+   <div class='mrow'>${(PERSONA==="angel"&&S.pend)?`<span class='badge b-pend'>⚠️ Pendiente</span>`:""}<span class='badge b-${d}'>${dtxt}</span>${S.modalidad?`<span class='mod ${S.modalidad}'>${S.modalidad}</span>`:""}${S.motivo?`<br><span style='color:var(--muted);font-size:.82rem'>${S.motivo}</span>`:""}</div>
+   <div class='mrow'><b>Sesiones</b></div>${ses}
+   ${cl.length?`<div class='mclash'><b>⚠️ Choca con:</b><br>${cl.join("<br>")}</div>`:`<div class='mrow' style='color:var(--facil)'>✅ No choca con tus otras asignaturas seleccionadas.</div>`}
+   <div class='mrow' style='margin-top:10px'><button class='verify' onclick='window.open(VERURL("${code}"),"_blank")'>🔎 Verificar en la web oficial</button></div>`;
+ document.getElementById("modal").classList.add("open");}
+document.getElementById("cal").addEventListener("click",e=>{const ev=e.target.closest(".ev");if(ev)openEv(ev.dataset.code,ev.dataset.g);});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeModal();});
+if(PERSONA==="angel"){document.getElementById("plans").innerHTML=PRESETS.map((p,i)=>`<button class='plan ${p.star?"star":""}' data-i='${i}'>${p.t}</button>`).join("")+"<button class='plan' data-i='custom'>✏️ Personalizado — elijo yo</button>";
+ document.getElementById("plans").addEventListener("click",e=>{const b=e.target.closest(".plan");if(!b)return;
+   if(b.dataset.i==="custom"){st.sel={};st.mode="custom";st.active=null;buildCatalog();render();return;}applyPreset(+b.dataset.i);});
+}else{document.getElementById("plansCard").style.display="none";document.getElementById("modechip").style.display="none";}
+document.getElementById("srcNote").innerHTML="Datos oficiales: <a href='https://aplicaciones.uc3m.es/consultaHorarios' target='_blank' rel='noopener'>aplicaciones.uc3m.es/consultaHorarios</a> &nbsp;·&nbsp; plan 570 &nbsp;·&nbsp; curso 2026/27 &nbsp;·&nbsp; dificultad: "+(PERSONA==="angel"?"perfil dev":"perfil general de informática")+".";
+fillGG();buildCatalog();render();
+if(window.gsap&&!matchMedia("(prefers-reduced-motion: reduce)").matches){gsap.from(".brand",{y:-10,opacity:0,duration:.5});gsap.from(".topbar",{y:-8,opacity:0,duration:.5,delay:.05});gsap.from(".layout>.col",{y:14,opacity:0,duration:.5,stagger:.08,delay:.1});}
+</script></body></html>
